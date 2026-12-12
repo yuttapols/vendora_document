@@ -10,7 +10,7 @@
 | Method | Path | Auth | Body / Query | หมายเหตุ |
 |---|---|---|---|---|
 | POST | `/auth/login` | — | `{ email, password }` | rate limit 10/นาที/IP; คืน `{ accessToken, expiresIn, user }` + set cookie `rt` |
-| POST | `/auth/refresh` | cookie `rt` หรือ body `{ refreshToken }` (native) | — | rotate; reuse → `ERR_REFRESH_REUSED` |
+| POST | `/auth/refresh` | cookie `rt` หรือ body `{ refreshToken }` (native) | — | rotate; reuse → `ER-001-006 REFRESH_REUSED` |
 | POST | `/auth/logout` | EM/AC/SA | — | revoke refresh ปัจจุบัน + ลบ cookie |
 | GET | `/auth/me` | EM/AC/SA | — | `{ user, company: {id, slug, name, shopType, theme, status}, capabilities[], permissions[] }` |
 | POST | `/auth/change-password` | EM/AC/SA | `{ currentPassword, newPassword }` | token_version++ (ทุกเครื่อง logout ยกเว้นเครื่องนี้ได้ token ใหม่) |
@@ -58,7 +58,7 @@
 |---|---|---|---|
 | GET | `/admin/catalog/categories` | AC, EM | พร้อม `itemCount` (query เดียว `GROUP BY`) |
 | POST | `/admin/catalog/categories` | AC | |
-| PUT / DELETE | `/admin/catalog/categories/{id}` | AC | delete ได้เมื่อไม่มีสินค้า (soft) → ไม่งั้น `ERR_CATEGORY_NOT_EMPTY` |
+| PUT / DELETE | `/admin/catalog/categories/{id}` | AC | delete ได้เมื่อไม่มีสินค้า (soft) → ไม่งั้น `ER-003-001 CATEGORY_NOT_EMPTY` |
 | PUT | `/admin/catalog/categories/order` | AC | `{ ids: [] }` จัดลำดับ |
 | GET | `/admin/catalog/products?categoryId=&q=&available=&lowStock=&page=&size=&sort=` | AC, EM | |
 | GET | `/admin/catalog/products/{id}` | AC, EM | รวม option groups/options |

@@ -31,6 +31,9 @@
 | `SMTP_HOST` / `SMTP_PORT` / `SMTP_USERNAME` / `SMTP_PASSWORD` | `smtp-relay.brevo.com` / `587` | ✅ | STARTTLS |
 | `MAIL_FROM` | `Vendora <no-reply@vendora.app>` | ✅ | |
 | `UPLOAD_ROOT` | `/data/uploads` | ✅ | volume |
+| `STORAGE_PROVIDER` | `local` | | `local` (default) หรือ `cloudinary` |
+| `CLOUDINARY_CLOUD_NAME` / `CLOUDINARY_API_KEY` / `CLOUDINARY_API_SECRET` / `CLOUDINARY_FOLDER` | — | เมื่อ provider = cloudinary | ห้าม commit |
+| `LOG_DIR` | `/app/logs` | | ที่เก็บไฟล์ log (sit/prod) |
 | `TRUSTED_PROXY_REGEX` | `172\.1[6-9]\.\d+\.\d+` | ✅ | IP ของ Caddy ใน docker network (Tomcat RemoteIpValve ใช้ regex) |
 | `SEED_DEFAULT_PASSWORD` | — | dev/sit | DevSeedRunner |
 | `BOOTSTRAP_SUPER_ADMIN_EMAIL` / `_PASSWORD` | — | ครั้งแรก | สร้าง SUPER_ADMIN ถ้ายังไม่มี (แล้วลบ env ออก) |

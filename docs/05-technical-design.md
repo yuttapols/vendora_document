@@ -177,7 +177,7 @@ Hibernate เติม `company_id = :tenant` ให้ทุก query ของ
 |---|---|---|
 | `/api/v1/admin/**` (staff ร้าน) | JWT claim `cid` | role ∈ {ADMIN_COMPANY, EMPLOYEE}, ร้าน ACTIVE (Redis cache) |
 | `/api/v1/public/shops/{slug}/**` | slug → companyId (`ShopSlugResolver`, Redis cache) | ร้าน ACTIVE + published |
-| `/api/v1/customer/shops/{slug}/**` | slug | JWT `typ=CUSTOMER` และ `cid` == companyId ของ slug ไม่งั้น `ERR_TENANT_MISMATCH` |
+| `/api/v1/customer/shops/{slug}/**` | slug | JWT `typ=CUSTOMER` และ `cid` == companyId ของ slug ไม่งั้น `ER-001-013 TENANT_MISMATCH` |
 | `/api/v1/console/**` | ไม่มี tenant (platform) | role = SUPER_ADMIN |
 | `/api/v1/console/companies/{companyId}/**` | `companyId` จาก path | SUPER_ADMIN → `TenantContext.set(companyId)` แบบ explicit + audit |
 
@@ -195,7 +195,7 @@ Hibernate เติม `company_id = :tenant` ให้ทุก query ของ
 ### 4.4 Tenant isolation test (บังคับ)
 
 `TenantIsolationTest` สร้างร้าน A, B พร้อมข้อมูล แล้วยิง **ทุก endpoint ใน `/admin/**` และ `/customer/**`** ด้วย token ร้าน A
-ไปที่ resource id ของร้าน B → ต้องได้ 404 (`ERR_NOT_FOUND`) หรือ 403 และ DB ร้าน B ไม่เปลี่ยน
+ไปที่ resource id ของร้าน B → ต้องได้ 404 (`ER-000-004 NOT_FOUND`) หรือ 403 และ DB ร้าน B ไม่เปลี่ยน
 Endpoint ใหม่ที่ไม่ได้ลงทะเบียนใน test matrix → test fail (ดึงรายการ endpoint จาก `RequestMappingHandlerMapping`)
 
 > ตอบ 404 แทน 403 เมื่อ resource อยู่ร้านอื่น — ไม่บอกใบ้ว่า id นั้นมีอยู่
@@ -210,7 +210,7 @@ public final class Capabilities {
 }
 ```
 
-- Service ใช้ `capabilityGuard.require(QUEUE_ORDERING)` → `ERR_CAPABILITY_NOT_ENABLED`
+- Service ใช้ `capabilityGuard.require(QUEUE_ORDERING)` → `ER-002-008 CAPABILITY_NOT_ENABLED`
 - `/api/v1/auth/me` ส่ง `capabilities[]` → frontend ใช้สร้างเมนู/route
 - เพิ่มประเภทร้านใหม่ในอนาคต = เพิ่ม mapping ไม่ต้องไล่แก้ `if` ทั้งระบบ
 
@@ -241,7 +241,7 @@ public final class Capabilities {
 POST /auth/refresh (cookie rt)
   → hash → หา refresh_tokens
   → ไม่พบ/หมดอายุ → 401
-  → พบแต่ revoked_at != null  ⇒ ถูกขโมยซ้ำ: revoke ทั้ง family_id + token_version++ → 401 ERR_REFRESH_REUSED
+  → พบแต่ revoked_at != null  ⇒ ถูกขโมยซ้ำ: revoke ทั้ง family_id + token_version++ → 401 ER-001-006 REFRESH_REUSED
   → ปกติ: revoke ตัวนี้ (replaced_by) + ออกตัวใหม่ family เดิม + access ใหม่
 ```
 
@@ -262,7 +262,7 @@ Frontend: refresh แบบ single-flight (ถ้าหลาย request เจ�
 | `slug:{slug}` | slug → companyId | 10 นาที (evict ตอนเปลี่ยน slug) |
 | `c:{cid}:menu:{locale}` | JSON เมนูทั้งร้าน (public) | 10 นาที + evict เมื่อแก้ catalog/stock เปลี่ยนสถานะหมด |
 | `rl:{rule}:{key}` | rate limit bucket (Bucket4j) | ตาม rule |
-| `lock:login:{email}`, `fail:login:{email}`, `fail:ip:{ip}` | lockout | 15 นาที |
+| `la:acct:{email}`, `la:ip:{ip}` | lockout (hash: `n` จำนวนครั้งที่ผิด, `exp` เวลาหมด) | 15 นาที |
 | `idem:{cid}:{key}` | idempotency → orderId | 24 ชม. |
 | channel `c:{cid}:events` | pub/sub SSE fan-out | — |
 
@@ -325,13 +325,24 @@ RETURNING last_value;
 ## 12. File Storage
 
 ```
+ImageValidator.validate(file, ImageRules) → ValidatedImage   (ใช้ร่วมทุก provider)
 FileStorageService
-  StoredFile storePublic(InputStream, companyId, folder)    → /data/uploads/public/{cid}/{folder}/{uuid}.webp|jpg
-  StoredFile storePrivate(InputStream, companyId, folder)   → /data/uploads/private/{cid}/{folder}/{uuid}.jpg
-  Resource loadPrivate(String path, long companyId)         → ตรวจ prefix {cid} ก่อน
-  void delete(String path)
-impl: LocalFileStorageService (MVP) — interface เดียวรองรับ S3-compatible/Cloudinary ภายหลัง
+  StoredFile store(companyId, folder, ValidatedImage)       → key {cid}/{folder}/{uuid}.png
+  String publicUrl(key)
+  void delete(key)
+impl เลือกด้วย env STORAGE_PROVIDER:
+  local       → LocalFileStorageService (default, /data/uploads)
+  cloudinary  → CloudinaryFileStorageService (CLOUDINARY_CLOUD_NAME / _API_KEY / _API_SECRET / _FOLDER) — ทำเมื่อพร้อมต่อ
 ```
+
+- DB เก็บแค่ storage key ไม่เก็บ URL → เปลี่ยน provider ได้ด้วยการแก้ env อย่างเดียว
+- `ImageValidator` ตรวจตามลำดับ:
+  1. ไฟล์ว่าง
+  2. ขนาด byte
+  3. magic bytes ด้วย Tika (jpeg/png/webp)
+  4. **ขนาดภาพจาก header ก่อน decode** (เกิน 4000px ปฏิเสธ — กัน decompression bomb ทำ server ล่ม)
+  5. decode
+  6. resize + re-encode (ลบ EXIF/GPS)
 
 - Upload pipeline: ตรวจขนาด (multipart limit) → Tika ตรวจ magic bytes (jpeg/png/webp เท่านั้น) → decode ด้วย ImageIO (ถ้า decode ไม่ได้ = ปฏิเสธ) → resize + **re-encode** (ทิ้ง EXIF/metadata/polyglot) → เขียนไฟล์ชื่อ UUID → บันทึก path ใน DB
 - Public (logo, รูปสินค้า): Caddy เสิร์ฟ `/files/*` ตรง + `Cache-Control: public, max-age=31536000, immutable` (เปลี่ยนรูป = ชื่อไฟล์ใหม่)
@@ -365,6 +376,9 @@ impl: LocalFileStorageService (MVP) — interface เดียวรองรั
 - Sort: `?sort=createdAt,desc` — whitelist field ต่อ endpoint
 - ID ใน URL: internal `BIGINT` สำหรับหลังบ้าน (ปลอดภัยเพราะ tenant filter), **public_token** สำหรับ link ที่ลูกค้า/QR เห็น
 - Idempotency: `Idempotency-Key` บังคับที่ endpoint สร้าง order / payment จากฝั่งลูกค้า
+- Request: body เป็นข้อมูลล้วน, ค่ากลางส่งทาง header (`Accept-Language`, `X-Request-Id`, `X-Client`, `X-Client-Version`) — response ส่ง `X-Request-Id` และ `Content-Language` กลับ (รายละเอียด `09` §0)
+- Logging: JSON + MDC `requestId`, `companyId`, `userId`, `client`, `clientVersion` (ไฟล์ `logs/vendora-api.log` หมุน 50MB เก็บ 14 วัน)
+- กัน server ล่ม: timeout ทุกการเชื่อมต่อ (DB 3s/statement 10s, Redis 500ms, SMTP 5–10s), จำกัดขนาด request, scheduler ไม่ตายเมื่อ error, Redis ล่ม → rate limit fail-open (ยกเว้น login/สร้าง order = 503) แต่การเช็คสิทธิ์ (token version) fallback ไป DB, JVM `ExitOnOutOfMemoryError` + container restart
 
 ## 16. Observability
 

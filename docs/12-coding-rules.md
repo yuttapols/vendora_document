@@ -85,6 +85,7 @@ CI: Semgrep rules (`java.lang.security.audit.sqli`, `react-dangerouslysetinnerht
 - ตารางยาว (> 200 แถว) ใช้ virtualization
 - ห้าม import ทั้ง library เมื่อใช้ฟังก์ชันเดียว (lodash, date-fns ใช้ path import)
 - Recharts / หน้า console lazy-load
+- Validation ของ input ทุกฟอร์มใช้ schema จาก `packages/api-client/src/validation.ts` ห้ามเขียน regex ซ้ำในหน้า และกฎ injection ฝั่ง frontend ตาม `08` §6 (คำสั่งผู้ใช้ 2026-12-12)
 
 ## 6. กฎกัน Tech Debt
 

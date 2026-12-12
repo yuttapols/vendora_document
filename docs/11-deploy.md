@@ -307,7 +307,7 @@ Metrics/Grafana: ยังไม่ทำใน MVP (Actuator prometheus endpoin
 
 ```bash
 # vendora-api
-docker compose -f docker-compose.dev.yml up -d     # postgres:17, redis:7, mailpit (UI :8025)
+docker compose -f docker-compose.dev.yml up -d     # postgres:17, redis:7, mailpit (UI :8026, db :5433, redis :6380 — คนละพอร์ตกับ project อื่น)
 cp .env.example .env                               # ค่า dev
 ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev
 # Swagger: http://localhost:8080/api/v1/docs

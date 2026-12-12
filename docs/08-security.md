@@ -19,7 +19,7 @@
 - Password: `DelegatingPasswordEncoder` default `bcrypt` cost 12 (รองรับเปลี่ยนเป็น argon2 ภายหลังโดย re-hash ตอน login)
 - Policy: 8–72 ตัว (bcrypt จำกัด 72 bytes), ต้องมีตัวอักษร + ตัวเลข, เช็คกับรายการรหัสยอดนิยม top 10k (ไฟล์ใน resources)
 - Lockout (Redis): 5 ครั้งผิด/บัญชี → 15 นาที; 20 ครั้ง/IP/15 นาที → block IP นั้นจาก login
-- ข้อความ login ผิดเหมือนกันทุกกรณี: `ERR_INVALID_CREDENTIALS` (ไม่บอกว่า email มีหรือไม่)
+- ข้อความ login ผิดเหมือนกันทุกกรณี: `ER-001-001 INVALID_CREDENTIALS` (ไม่บอกว่า email มีหรือไม่)
 - JWT: HS256, secret ≥ 256 bit จาก env, `kid` รองรับ rotate (เก็บ 2 key: current + previous), ตรวจ `iss`, `aud`, `exp`, `typ`, `tv`
 - `JwtSecretGuard`: profile ≠ `dev` แล้วใช้ secret default/สั้นกว่า 32 bytes → **app ไม่ start**
 - Refresh token: random 256-bit, เก็บแค่ SHA-256, rotation ทุกครั้ง, reuse → revoke ทั้ง family + token_version++
@@ -59,10 +59,13 @@
 
 ## 6. Input Validation
 
-- **Shape** ด้วย Bean Validation ที่ DTO (`@NotBlank`, `@Size`, `@Pattern`, `@Min/@Max`, `@Email`)
+- **ทุกกฎที่ frontend ตรวจ ต้องตรวจซ้ำที่ backend** — frontend ตรวจเพื่อ UX เท่านั้น backend คือผู้ตัดสินสุดท้าย
+- **Shape** ด้วย Bean Validation ที่ DTO (`@NotBlank`, `@Size`, `@Pattern`, `@Min/@Max`, `@Email`) ข้อความมาจาก `app_messages` (`validation.*`) ตาม `Accept-Language`
 - **Business** ที่ service (unique, ownership, state, stock)
 - **DB constraint** เป็นด่านสุดท้าย (CHECK/FK/UNIQUE) — แปลง `DataIntegrityViolationException` เป็น error code ที่เหมาะ (ดู `09`)
 - จำกัดขนาด: request JSON ≤ 256 KB, multipart ≤ 5 MB (รูปสินค้า) / 2 MB (สลิป), array items ≤ 50
+- **Frontend** (คำสั่งผู้ใช้ 2026-12-12): ทุก input ตรวจด้วย Zod ชุดเดียวกันที่ `packages/api-client/src/validation.ts` ให้ตรง type และขนาดกับ DTO ของ backend (ใช้ `maxLength`, `type`/`inputMode` ที่ตรงชนิด, ตัด control char) ข้อความ error เป็น key `validation.*` ชุดเดียวกับ backend และแสดง `fieldErrors` จาก backend ที่ field นั้น
+- **Frontend injection**: ห้าม `dangerouslySetInnerHTML` / `innerHTML` / `eval` / `new Function`; ลิงก์จากข้อมูลผู้ใช้รับเฉพาะ `http:`/`https:`; `?next=` ต้องเป็น path ที่ขึ้นต้นด้วย `/` และไม่ใช่ `//` หรือ `/\`; สร้าง query ด้วย `URLSearchParams` หรือ params ของ client เท่านั้น; token ใน URL อ่านแล้วลบด้วย `history.replaceState`
 
 ## 7. Rate Limiting (Bucket4j + Redis)
 
@@ -79,8 +82,8 @@
 | public GET (menu, shop) | IP | 120/นาที |
 | admin API ทั่วไป | user | 300/นาที |
 
-เกิน → HTTP 429 `ERR_RATE_LIMITED` + header `Retry-After`
-IP จริงมาจาก Caddy (`X-Forwarded-For` ที่ Caddy **เขียนทับ**) + Spring `server.forward-headers-strategy=framework` + trust เฉพาะ IP ของ Caddy
+เกิน → HTTP 429 `ER-000-007 RATE_LIMITED` + header `Retry-After`
+IP จริงมาจาก Caddy (`X-Forwarded-For` ที่ Caddy **เขียนทับ**) + Spring `server.forward-headers-strategy=native` + trust เฉพาะ IP ของ Caddy
 
 ## 8. HTTP Security Headers (ตั้งที่ Caddy)
 

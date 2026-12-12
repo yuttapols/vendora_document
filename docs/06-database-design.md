@@ -59,7 +59,7 @@ CREATE EXTENSION IF NOT EXISTS pg_trgm;
 CREATE TABLE companies (
     id                              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     slug                            CITEXT       NOT NULL UNIQUE
-                                    CHECK (slug ~ '^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$'),
+                                    CHECK (slug::text ~ '^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$'),
     slug_changed_at                 TIMESTAMPTZ,
     name                            VARCHAR(120) NOT NULL,
     name_en                         VARCHAR(120),
@@ -593,6 +593,23 @@ CREATE TABLE audit_logs (
 CREATE INDEX idx_audit_company_time ON audit_logs (company_id, created_at DESC);
 CREATE INDEX idx_audit_actor ON audit_logs (actor_type, actor_id, created_at DESC);
 ```
+
+### 3.1 `V2__app_messages.sql` — ข้อความ th/en ที่แก้ได้
+
+```sql
+CREATE TABLE app_messages (
+    message_key  VARCHAR(150) NOT NULL,
+    locale       VARCHAR(5)   NOT NULL CHECK (locale IN ('th','en')),
+    category     VARCHAR(12)  NOT NULL CHECK (category IN ('ERROR','VALIDATION','WARNING','SUCCESS','INFO','EMAIL')),
+    message      VARCHAR(1000) NOT NULL,
+    updated_at   TIMESTAMPTZ  NOT NULL DEFAULT now(),
+    updated_by   BIGINT,                              -- users.id (ไม่ทำ FK: ข้อความต้องอยู่ได้แม้ผู้แก้ถูกลบ)
+    PRIMARY KEY (message_key, locale)
+);
+-- ตามด้วย INSERT ข้อความเริ่มต้นทุก key ทั้ง 2 ภาษา (reference data — ยกเว้นจากกฎห้าม seed ใน migration)
+```
+
+Storage key: คอลัมน์รูป (`companies.logo_path`, `products.image_path`, `payments.slip_path`) เก็บ **storage key** (`{companyId}/{folder}/{uuid}.png`) ไม่เก็บ URL. URL สร้างตอนตอบ API ตาม provider ที่ตั้งไว้ (local หรือ Cloudinary) จึงสลับ provider ได้โดยไม่ต้องแก้ข้อมูล
 
 ## 4. หมายเหตุการใช้งาน
 

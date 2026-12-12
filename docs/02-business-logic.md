@@ -12,7 +12,7 @@
 | BR-C3 | `shop_type` เลือกตอนสมัคร **เปลี่ยนไม่ได้ใน MVP** (เปลี่ยนต้องให้ SUPER_ADMIN ทำ และเฉพาะร้านที่ยังไม่มี order) |
 | BR-C4 | สถานะร้าน: `PENDING_VERIFICATION` → (verify email) → `ACTIVE` ⇄ `SUSPENDED` (SUPER_ADMIN เท่านั้น) |
 | BR-C5 | หน้าร้านรับออเดอร์ได้เมื่อ: `status = ACTIVE` และ `is_published = true` และ `is_temporarily_closed = false` และอยู่ในเวลาเปิดตาม `business_hours` (ตาม timezone ร้าน) |
-| BR-C6 | ร้าน `SUSPENDED`: staff ทุกคนเรียก API ร้านไม่ได้ (`ERR_COMPANY_SUSPENDED`), หน้าร้านแสดง "ปิดให้บริการชั่วคราว", ข้อมูลไม่ถูกลบ |
+| BR-C6 | ร้าน `SUSPENDED`: staff ทุกคนเรียก API ร้านไม่ได้ (`ER-002-004 COMPANY_SUSPENDED`), หน้าร้านแสดง "ปิดให้บริการชั่วคราว", ข้อมูลไม่ถูกลบ |
 | BR-C7 | ต้องเปิดอย่างน้อย 1 ช่องทางชำระเงินก่อน publish ได้; เปิด PromptPay ต้องมี PromptPay ID ที่ valid (เบอร์มือถือ 10 หลัก หรือเลขบัตร/เลขผู้เสียภาษี 13 หลัก); เปิดโอนต้องมีครบ ธนาคาร/ชื่อบัญชี/เลขบัญชี |
 | BR-C8 | ร้านมี ADMIN_COMPANY ที่ ACTIVE อย่างน้อย 1 คนเสมอ — disable/ลดสิทธิ์คนสุดท้ายไม่ได้ |
 | BR-C10 | ตอนสมัคร: `theme_preset` = default ตามประเภท (`RETAIL_QUEUE` → `vendora`, `DINE_IN_TABLE` → `sunset`), `default_locale` = ภาษาที่ใช้ตอนสมัคร, สร้าง `company_payment_settings` (เงินสดเปิด) และ `business_hours` 7 วัน (10:00–20:00) ให้แก้ใน wizard |
@@ -27,7 +27,7 @@
 | `STOCK` | ✅ | ✅ |
 | `POINTS` | ตาม setting | ตาม setting |
 
-Endpoint ที่ต้องใช้ capability ที่ร้านไม่มี → `ERR_CAPABILITY_NOT_ENABLED`
+Endpoint ที่ต้องใช้ capability ที่ร้านไม่มี → `ER-002-008 CAPABILITY_NOT_ENABLED`
 
 ## 2. Staff & Customer Accounts
 
@@ -57,8 +57,8 @@ Endpoint ที่ต้องใช้ capability ที่ร้านไม�
 | ID | กติกา |
 |---|---|
 | BR-S1 | Stock นับต่อสินค้า (ไม่ใช่ต่อ option) เฉพาะสินค้าที่ `track_stock = true` |
-| BR-S2 | ตอนลูกค้าสั่ง (PLACED): ตรวจว่า `stock_qty ≥ qty` (ไม่ตัด) — ไม่พอ → `ERR_INSUFFICIENT_STOCK` พร้อมรายการสินค้าที่ไม่พอ |
-| BR-S3 | **ตัด stock เมื่อพนักงานรับออเดอร์** (PLACED → PREPARING) แบบ atomic: `UPDATE products SET stock_qty = stock_qty - :q WHERE id = :id AND stock_qty >= :q` — ถ้าแถวไหน update ไม่ได้ → rollback ทั้งออเดอร์ → `ERR_INSUFFICIENT_STOCK` (พนักงานเลือกยกเลิกหรือติดต่อลูกค้า) |
+| BR-S2 | ตอนลูกค้าสั่ง (PLACED): ตรวจว่า `stock_qty ≥ qty` (ไม่ตัด) — ไม่พอ → `ER-003-006 INSUFFICIENT_STOCK` พร้อมรายการสินค้าที่ไม่พอ |
+| BR-S3 | **ตัด stock เมื่อพนักงานรับออเดอร์** (PLACED → PREPARING) แบบ atomic: `UPDATE products SET stock_qty = stock_qty - :q WHERE id = :id AND stock_qty >= :q` — ถ้าแถวไหน update ไม่ได้ → rollback ทั้งออเดอร์ → `ER-003-006 INSUFFICIENT_STOCK` (พนักงานเลือกยกเลิกหรือติดต่อลูกค้า) |
 | BR-S4 | ยกเลิกออเดอร์ที่ตัด stock แล้ว → คืน stock เต็มจำนวน; ยกเลิกออเดอร์ที่ยังไม่ตัด → ไม่ทำอะไรกับ stock |
 | BR-S5 | ทุกการเปลี่ยน `stock_qty` ต้องเขียน `stock_movements` ใน transaction เดียวกัน (`qty_change`, `qty_after`, `reason`, ผู้ทำ) |
 | BR-S6 | ปรับ stock ด้วยมือ: `RESTOCK` (+), `ADJUST` (± พร้อมเหตุผลบังคับ); ห้ามทำให้ติดลบ |
@@ -86,9 +86,9 @@ bill.total          = bill.subtotal − bill.discount          (≥ 0)
 
 | ID | กติกา |
 |---|---|
-| BR-O1 | ร้านรับออเดอร์ได้ตาม BR-C5 ไม่งั้น `ERR_SHOP_CLOSED` |
+| BR-O1 | ร้านรับออเดอร์ได้ตาม BR-C5 ไม่งั้น `ER-002-006 SHOP_CLOSED` |
 | BR-O2 | 1–50 รายการต่อ order, quantity 1–99 ต่อรายการ, note ≤ 200 ตัว |
-| BR-O3 | ทุก option ต้องอยู่ใน group ของสินค้านั้น, จำนวนที่เลือกต่อ group อยู่ใน `[min, max]`, ไม่เลือกซ้ำ → ไม่งั้น `ERR_INVALID_OPTION_SELECTION` |
+| BR-O3 | ทุก option ต้องอยู่ใน group ของสินค้านั้น, จำนวนที่เลือกต่อ group อยู่ใน `[min, max]`, ไม่เลือกซ้ำ → ไม่งั้น `ER-003-005 INVALID_OPTION_SELECTION` |
 | BR-O4 | Header `Idempotency-Key` (UUID) บังคับ — key เดิมภายใน 24 ชม. คืน order เดิม (Redis) |
 | BR-O5 | Rate limit: 5 order/นาที และ 30 order/ชั่วโมง ต่อ (IP + guest_id/customer_id) ต่อร้าน |
 | BR-O6 | Guest ต้องกรอกชื่อเล่น (1–40 ตัว) สำหรับ Type A, เบอร์โทร optional; Type B ไม่บังคับ (ใช้ชื่อโต๊ะ) |
@@ -115,7 +115,7 @@ stateDiagram-v2
 | ID | กติกา |
 |---|---|
 | BR-QA1 | ลูกค้ายกเลิกเองได้เฉพาะตอน `PLACED`; พนักงานยกเลิกได้ตอน `PLACED`/`PREPARING` (เหตุผลบังคับ) |
-| BR-QA2 | `READY → COMPLETED` ทำได้เมื่อ `bill.payment_status = PAID` เท่านั้น → ไม่งั้น `ERR_BILL_NOT_PAID` |
+| BR-QA2 | `READY → COMPLETED` ทำได้เมื่อ `bill.payment_status = PAID` เท่านั้น → ไม่งั้น `ER-004-003 BILL_NOT_PAID` |
 | BR-QA3 | ยกเลิก order ที่ bill ยังมี payment `PENDING` → payment นั้นถูก `REJECTED` อัตโนมัติ (reason = "order cancelled"); bill PAID แล้วยกเลิกไม่ได้ ต้อง void payment ก่อน |
 | BR-QA5 | วิธีจ่ายที่ลูกค้าเลือกตอน checkout เก็บเป็น `bills.preferred_payment_method` เท่านั้น — **ยังไม่สร้าง payment**; payment `PENDING` เกิดเมื่อลูกค้ากด "แจ้งชำระแล้ว" (PromptPay/โอน) หรือพนักงานรับเงินสด เพื่อไม่ให้หน้า Payments มีรายการที่ลูกค้ายังไม่ได้จ่ายจริง |
 | BR-QA4 | ป้ายสถานะฝั่งลูกค้า: PLACED = "ร้านได้รับออเดอร์แล้ว", PREPARING = "กำลังเตรียม", READY = "พร้อมรับ", COMPLETED = "เสร็จสิ้น" |
@@ -124,7 +124,7 @@ stateDiagram-v2
 
 - โต๊ะมี `qr_token` สุ่ม 32 byte (base64url) — URL `/s/{slug}/t/{qr_token}`; regenerate ได้ (QR เก่าใช้ไม่ได้ทันที)
 - ต่อโต๊ะมี bill `OPEN` ได้ไม่เกิน 1 ใบ (partial unique index)
-- ลูกค้าสั่งรอบแรก → ถ้าโต๊ะยังไม่มี bill OPEN → สร้างอัตโนมัติ (เว้นแต่ร้านตั้ง `table_order_requires_open_bill = true` → ต้องให้พนักงานกด "เปิดโต๊ะ" ก่อน ไม่งั้น `ERR_TABLE_NOT_OPEN`)
+- ลูกค้าสั่งรอบแรก → ถ้าโต๊ะยังไม่มี bill OPEN → สร้างอัตโนมัติ (เว้นแต่ร้านตั้ง `table_order_requires_open_bill = true` → ต้องให้พนักงานกด "เปิดโต๊ะ" ก่อน ไม่งั้น `ER-004-006 TABLE_NOT_OPEN`)
 - ทุกรอบสั่ง = 1 order ผูกกับ bill ของโต๊ะ
 
 ```mermaid
@@ -150,7 +150,7 @@ stateDiagram-v2
 
 | ID | กติกา |
 |---|---|
-| BR-TB1 | ระหว่าง bill มี payment `PENDING` → ห้ามสั่งรอบเพิ่ม (`ERR_BILL_PAYMENT_IN_PROGRESS`) เพื่อไม่ให้ยอดเปลี่ยนระหว่างจ่าย |
+| BR-TB1 | ระหว่าง bill มี payment `PENDING` → ห้ามสั่งรอบเพิ่ม (`ER-004-005 BILL_PAYMENT_IN_PROGRESS`) เพื่อไม่ให้ยอดเปลี่ยนระหว่างจ่าย |
 | BR-TB2 | ปิด bill (PAID) ได้แม้มี order ยัง `PLACED`/`PREPARING` แต่ UI ต้องเตือน; order ที่ค้างจะถูก mark `SERVED` อัตโนมัติ |
 | BR-TB3 | QR โต๊ะถาวร → คนที่ถ่ายรูป QR ไว้สั่งจากที่อื่นได้: กันด้วย rate limit ต่อโต๊ะ (10 order/10 นาที), ปุ่ม "ปิดรับออเดอร์โต๊ะนี้", regenerate QR, และ setting `table_order_requires_open_bill` |
 | BR-TB4 | ลูกค้าที่ login สมาชิกและสั่งในบิลโต๊ะ → `bill.customer_id` = สมาชิกคนแรกที่สั่ง (ใช้รับ point); พนักงานเปลี่ยนเป็นสมาชิกอื่นได้ก่อนชำระ |
@@ -176,8 +176,8 @@ stateDiagram-v2
 | BR-PM4 | `PROMPTPAY` / `BANK_TRANSFER`: ลูกค้าสร้าง (status PENDING) แนบสลิปได้ (optional, ≤ 1 รูป, แทนที่ได้ขณะ PENDING); พนักงานสร้างแทนลูกค้าได้ |
 | BR-PM5 | Confirm → payment `PAID` + `confirmed_by`, `confirmed_at`; bill `payment_status = PAID`, `paid_at`, `status = CLOSED` (ทั้ง 2 ประเภท); ออก receipt; บวก daily sales; ให้ point — **ทั้งหมดใน transaction เดียว** |
 | BR-PM6 | Reject → `reject_reason` (1–200 ตัว), bill `payment_status = UNPAID` → ลูกค้าเห็นเหตุผล + จ่ายใหม่ได้ |
-| BR-PM7 | Void (ADMIN_COMPANY): payment `VOIDED`, bill กลับ `status = OPEN`, `payment_status = UNPAID`, receipt mark `voided_at`, ลบยอดจาก daily sales, หัก point ที่ให้ไป, คืน point ที่แลก — transaction เดียว + audit log; Type B ถ้าโต๊ะมี bill OPEN ใบใหม่อยู่แล้ว → `ERR_TABLE_HAS_OPEN_BILL` (ให้ปิดบิลใหม่ก่อน) |
-| BR-PM8 | ใช้ optimistic lock (`version`) — 2 พนักงานกด confirm พร้อมกัน คนที่สองได้ `ERR_CONCURRENT_UPDATE` |
+| BR-PM7 | Void (ADMIN_COMPANY): payment `VOIDED`, bill กลับ `status = OPEN`, `payment_status = UNPAID`, receipt mark `voided_at`, ลบยอดจาก daily sales, หัก point ที่ให้ไป, คืน point ที่แลก — transaction เดียว + audit log; Type B ถ้าโต๊ะมี bill OPEN ใบใหม่อยู่แล้ว → `ER-004-008 TABLE_HAS_OPEN_BILL` (ให้ปิดบิลใหม่ก่อน) |
+| BR-PM8 | ใช้ optimistic lock (`version`) — 2 พนักงานกด confirm พร้อมกัน คนที่สองได้ `ER-000-005 CONCURRENT_UPDATE` |
 | BR-PM9 | PromptPay QR สร้างที่ backend ตามมาตรฐาน EMVCo (Tag 29, amount Tag 54, CRC16-CCITT) จาก `promptpay_id` + `bill.total` — สร้างใหม่ทุกครั้ง ไม่เก็บ |
 | BR-PM10 | สลิปเป็น **ข้อมูลส่วนตัว**: เก็บ private (ไม่เสิร์ฟผ่าน public path), ดูได้เฉพาะ staff ของร้านนั้นและลูกค้าเจ้าของ bill |
 
