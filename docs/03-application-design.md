@@ -41,7 +41,8 @@ flowchart LR
             3. ช่องทางชำระเงิน: เงินสด / PromptPay ID / บัญชีธนาคาร / อนุญาตแนบสลิป
             4. Theme: เลือก preset หรือสีหลักเอง (preview หน้าร้านสด)
             5. (A) ตั้ง prefix คิว  | (B) สร้างโต๊ะเริ่มต้น N โต๊ะ
-         → Publish → ได้ลิงก์ /s/{slug} + ปุ่ม copy / QR หน้าร้าน
+         → Publish → ไปหน้า /admin/settings/qr: QR หน้าร้าน (ลิงก์ /s/{slug}) + copy ลิงก์ / ดาวน์โหลด PNG / พิมพ์ป้าย A4 2 ภาษา
+           (เฉพาะ ADMIN_COMPANY, เปิดดูได้ตลอด, ร้านยังไม่เปิดก็สร้างได้แต่มีคำเตือน)
 ```
 
 ### 2.2 Guest สั่ง — Type A
@@ -125,7 +126,7 @@ Type B: Table Board (grid โต๊ะ) ─ สี: ว่าง / มีบิ�
 | `/admin/reports/stock` | รายงาน stock เข้า-ออก + CSV | | ✅ | | A, B | 4 |
 | `/admin/customers` | สมาชิก + ปรับ point | | ✅ | 👁 | A, B | 6 |
 | `/admin/staff` | พนักงาน: invite, role, disable | | ✅ | | A, B | 1 |
-| `/admin/settings/*` | ร้าน, เวลาเปิด, ชำระเงิน, theme & ภาษา, ใบเสร็จ, point, ออเดอร์ | | ✅ | | A, B | 1–6 |
+| `/admin/settings/*` | ร้าน, เวลาเปิด, ชำระเงิน, theme & ภาษา, QR หน้าร้าน (`/admin/settings/qr`), ใบเสร็จ, point, ออเดอร์ | | ✅ | | A, B | 1–6 |
 | `/admin/print/receipt/{billId}` | หน้าพิมพ์ใบเสร็จ 58/80mm | | ✅ | ✅ | A, B | 5 |
 | `/admin/print/ticket/{orderId}` | หน้าพิมพ์ใบสั่ง/kitchen ticket | | ✅ | ✅ | A, B | 5 |
 | `/admin/print/tables` | QR sheet A4 | | ✅ | | B | 3 |

@@ -17,7 +17,7 @@
 | `brand-orange` | `#F59E0B` | accent: badge แจ้งเตือน, "ขอเช็คบิล", ของที่ต้องสนใจ |
 | `brand-gray` | `#64748B` | ข้อความรอง, icon เฉย ๆ |
 | `brand-navy` | `#0B1E3F` | sidebar หลังบ้าน, ตัวหนังสือโลโก้, ปุ่ม primary แบบ dark (ตาม mockup "Create New Item") |
-| `brand-gradient` | `linear-gradient(135deg, #2563EB 0%, #14B8A6 100%)` | hero landing, splash app, header console |
+| `brand-gradient` | `linear-gradient(135deg, #2563EB 0%, #14B8A6 100%)` | splash app (landing ใช้โทนมืดม่วง/เขียวมะนาวของตัวเองตาม CARD_CASCADE_LANDING_BRIEF) |
 
 Semantic (ทั้งระบบ ไม่เปลี่ยนตาม theme ร้าน): `success #16A34A`, `warning #F59E0B`, `danger #DC2626`, `info #0284C7`
 
@@ -30,14 +30,25 @@ Semantic (ทั้งระบบ ไม่เปลี่ยนตาม theme
 | งานพิมพ์ใบเสร็จ | **Sarabun** (400/700) | อ่านชัดบน thermal, สระ/วรรณยุกต์ไม่ลอย |
 | ตัวเลขเงิน/ตาราง | `font-variant-numeric: tabular-nums` | ตัวเลขเรียงตรงคอลัมน์ |
 
+**หลังบ้านใช้ชุดของตัวเอง** (เจ้าของสั่งปรับหน้าตา 2026-12-12, token อยู่ที่ `packages/config/backoffice.css`)
+
+| ใช้ | ค่า |
+|---|---|
+| สีหลัก / ไฮไลต์ | ม่วง `#5B4DF8` / เขียวมะนาว `#C4F14E` |
+| พื้นหน้า / การ์ด / sidebar | `#F2F3F7` / ขาว / เกือบดำ มีทั้ง light และ dark |
+| ตัวอักษร | เนื้อหา **Inter**, หัวข้อและตัวเลขใหญ่ **Plus Jakarta Sans**, เลขคิว/รหัส **JetBrains Mono**, ไทย **Noto Sans Thai** |
+| มุม | การ์ด 16px, ปุ่มและช่องกรอก 10px, ป้ายเต็มวง |
+
+ดูทุกชิ้นได้ที่ `/admin/ui-kit` ตอนรัน dev (ไม่อยู่ใน build จริง)
+
 Self-host ฟอนต์ทั้งหมด (ไม่เรียก Google Fonts CDN — เร็วกว่าและไม่รั่ว IP ผู้ใช้), subset เฉพาะ latin + thai, `font-display: swap`
 
 ## 2. Theme ของร้าน (ADMIN_COMPANY เลือกได้)
 
 ### 2.1 หลักการ
 
-- Brand Vendora ใช้ที่ **landing, console, sidebar หลังบ้าน (navy)** — คงที่
-- **Theme ร้าน** มีผลกับ: storefront ทั้งหมด, ปุ่ม/active state/ไฮไลต์ในหลังบ้านของร้านนั้น, หัวใบเสร็จออนไลน์
+- Brand Vendora ใช้ที่ **landing, console และหลังบ้านทั้งหมด** — คงที่
+- **Theme ร้าน** มีผลกับ: storefront ทั้งหมด, หัวใบเสร็จออนไลน์ (ไม่เปลี่ยนสีหลังบ้านแล้ว ตั้งแต่ 2026-12-12)
 - ADMIN_COMPANY เลือกจาก **preset** หรือ **ใส่สีหลักเอง** (color picker + hex) ใน `Settings › Theme & Language` พร้อม preview หน้าร้านสด (มือถือ + แท็บเล็ต)
 - เก็บใน DB: `companies.theme_preset`, `companies.theme_primary_hex` (null = ใช้สีของ preset)
 
@@ -69,7 +80,7 @@ Storefront ฝัง CSS variables ใน SSR HTML → ไม่มี "แฟ�
 
 ### 2.4 Dark mode
 
-หลังบ้านรองรับ light/dark ตาม OS + toggle (เก็บใน localStorage) · Storefront **light อย่างเดียว** ใน MVP
+หลังบ้านและหน้าของ Vendora (landing, สมัคร) เริ่มที่ light เสมอ มีปุ่มสลับ 2 แบบ: light / dark (ไม่มี "ตาม OS") · Storefront (ทุกหน้าของร้าน) มีปุ่มสลับ light / dark และปุ่มภาษาแบบมีธง เหมือนหน้าของ Vendora ใช้ค่าเดียวกัน (cookie `vendora.dark`) · ใน dark ถ้าสีหลักของร้านกลืนกับพื้น (ต่างกันไม่ถึง 3:1) ระบบปรับปุ่มให้สว่างขึ้นเอง
 (สีร้านคุมง่ายกว่า, รูปอาหารดูดีบนพื้นสว่าง)
 
 ## 3. Layout หลังบ้าน (ตาม mockup "Inventory Management")
@@ -96,11 +107,13 @@ Storefront ฝัง CSS variables ใน SSR HTML → ไม่มี "แฟ�
   sidebar navy                content พื้นขาว, การ์ดมุมโค้ง 12–16px, เส้นแบ่งแถวแบบ dashed อ่อน
 ```
 
-องค์ประกอบที่ต้องคงตาม mockup:
-- Sidebar navy พับได้ (ปุ่ม `‹` ที่ขอบ), กลุ่มเมนูย่อยเป็นกล่องสีเข้มกว่าเล็กน้อย, item active มีพื้นไฮไลต์ + จุดนำ
-- Top bar: ไอคอน + ชื่อหน้า (ซ้าย), selector (กลาง-ขวา: console ใช้เลือกร้าน, ร้านใช้แสดงชื่อร้าน), กระดิ่ง, avatar
+องค์ประกอบ (ปรับตามที่เจ้าของสั่ง 2026-12-12 ภาพด้านบนใช้ดูโครงเท่านั้น):
+- Sidebar เข้มพับได้ แบ่งเมนูเป็นกลุ่มมีหัวข้อ, เมนูย่อยมีเส้นนำซ้าย, item active มีพื้นไฮไลต์ + ไอคอนเขียวมะนาว, ล่างสุดเป็นการ์ดผู้ใช้กับเลขเวอร์ชันแอป (ออกจากระบบอยู่ที่เมนู avatar บน top bar ที่เดียว แล้วกลับไปหน้า landing)
+- Top bar: ปุ่มเมนู, ค้นหาเมนู (⌘K), ภาษา (มีธงชาตินำหน้า ทุกหน้าที่สลับภาษาได้), light/dark, กระดิ่ง, avatar
+- หัวหน้าเพจ (เหมือนกันทุกเมนู): breadcrumb อยู่บน ตามด้วยชื่อหน้าและคำอธิบาย 1 บรรทัด, ปุ่มของหน้าอยู่ขวา
+- รายการทุกหน้าใช้การ์ดตารางเดียวกัน (จอ < 1024px เป็นรายการ) · หน้าตั้งค่า: หัวข้ออยู่ซ้าย ช่องกรอกอยู่ขวา
 - Secondary panel (เช่น Categories) เป็นการ์ดซ้อนมี drag handle `⋮⋮` + จำนวน + เมนู `⋯` + แถบสีซ้ายบอก active
-- Toolbar: ปุ่ม primary ทรง pill สี navy (หรือ `--primary` ของร้าน), search, toggle list/grid, Filter
+- Toolbar: ปุ่ม primary สีม่วงมุม 10px, search, toggle list/grid, Filter
 - ตาราง: checkbox, thumbnail 56×40 มุมโค้ง, แถวที่เลือกพื้นฟ้าอ่อน, action `👁` + `⋯`, pagination + per page, Export CSV ด้านล่างซ้าย
 
 ### 3.1 เมนู sidebar แยกตามประเภทร้าน
@@ -218,8 +231,8 @@ Storefront ฝัง CSS variables ใน SSR HTML → ไม่มี "แฟ�
 | base | < 640 | sidebar เป็น drawer (☰) + **bottom nav 4 เมนูหลัก** (Board, Orders, Payments, More); ตาราง → การ์ดรายการ | 1 คอลัมน์, bottom sheet |
 | `sm` | ≥ 640 | เหมือน base | grid 2 คอลัมน์ |
 | `md` | ≥ 768 | **แท็บเล็ตแนวตั้ง**: sidebar เป็น icon rail 72px, secondary panel → chip แนวนอน | ตะกร้า side panel |
-| `lg` | ≥ 1024 | **แท็บเล็ตแนวนอน/desktop**: sidebar เต็ม 240px (พับได้), board 3 คอลัมน์ | หมวดหมู่ sidebar |
-| `xl` | ≥ 1280 | ตารางแสดงทุกคอลัมน์ | content max-width 1200 |
+| `lg` | ≥ 1024 | **แท็บเล็ตแนวนอน**: sidebar ยังเป็น icon rail, board 3 คอลัมน์ | หมวดหมู่ sidebar |
+| `xl` | ≥ 1280 | **desktop**: sidebar เต็ม 260px (พับได้), ตารางแสดงทุกคอลัมน์ | content max-width 1200 |
 
 กฎ:
 - Touch target ≥ 44×44px (ปุ่มบน board ≥ 48px — พนักงานกดด้วยนิ้วระหว่างทำงาน)
@@ -232,7 +245,7 @@ Storefront ฝัง CSS variables ใน SSR HTML → ไม่มี "แฟ�
 - รองรับ **ไทย (`th`, default) และ อังกฤษ (`en`)** ทั้ง storefront, backoffice, console, email, error message
 - UI string: backoffice ใช้ `i18next` + `react-i18next`, storefront ใช้ `next-intl` — ไฟล์แปลเป็น JSON แยก namespace ต่อหน้า, key ภาษาอังกฤษแบบ `orders.status.preparing`
 - **ห้าม hardcode ข้อความในคอมโพเนนต์** (ESLint rule `i18next/no-literal-string` สำหรับ JSX)
-- ภาษาที่เลือก: storefront → ค่าเริ่มต้นจาก `companies.default_locale` แล้วตาม `Accept-Language` / ปุ่ม 🌐, เก็บใน cookie `NEXT_LOCALE`; backoffice → `users.locale`
+- ภาษาที่เลือก: landing/สมัครร้าน → เริ่มที่ไทยเสมอ (ไม่ดูภาษาของ browser); หน้าร้าน → เริ่มที่ `companies.default_locale`; เปลี่ยนด้วยปุ่ม 🌐 เก็บใน cookie `NEXT_LOCALE`; backoffice → ไทยจนกว่าจะ login แล้วตาม `users.locale`
 - **เนื้อหาของร้าน** (ชื่อหมวด/สินค้า/ตัวเลือก/รายละเอียด) มี field `_en` optional → ถ้าว่างแสดงภาษาไทย
 - Backend: `Accept-Language` → `displayMessage` ของ error แปลตามภาษา (`messages_th.properties`, `messages_en.properties`)
 - รูปแบบ: เงิน `Intl.NumberFormat(locale, { style: 'currency', currency: 'THB' })` → `฿1,280.00`; วันที่ไทยใช้ปี พ.ศ. ในการแสดงผล (`th-TH-u-ca-buddhist`) แต่ API ส่ง ISO-8601 เสมอ; เวลาแสดงตาม timezone ร้าน
